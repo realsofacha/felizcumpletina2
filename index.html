@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Escoba de 15</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel para procesar JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            background-color: #166534; /* Fallback color */
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- Componentes de Íconos (Reemplazo de lucide-react para evitar dependencias externas complejas) ---
+        const RefreshCw = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M3 21v-5h5" />
+            </svg>
+        );
+
+        const HelpCircle = ({ size, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+        );
+
+        const Info = ({ size, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+        );
+
+        // --- Componente Principal ---
+        const EscobaGenerator = () => {
+            const [combination, setCombination] = useState([]);
+            const [explanation, setExplanation] = useState('');
+            const [loading, setLoading] = useState(false);
+
+            // Definición de los palos y sus colores/iconos
+            const suits = [
+                { name: 'Oros', color: 'text-yellow-600', icon: '●' },
+                { name: 'Copas', color: 'text-red-600', icon: '♥' },
+                { name: 'Espadas', color: 'text-blue-600', icon: '♠' },
+                { name: 'Bastos', color: 'text-green-700', icon: '♣' }
+            ];
+
+            // SVG Icons for Spanish Deck (Integrados)
+            const SuitIcon = ({ type, className }) => {
+                if (type === 'Oros') {
+                return (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" fill="gold" fillOpacity="0.4" />
+                    <path d="M12 5L14 10H10L12 5Z" fill="currentColor" />
+                    <path d="M12 19L14 14H10L12 19Z" fill="currentColor" />
+                    <path d="M5 12L10 10V14L5 12Z" fill="currentColor" />
+                    <path d="M19 12L14 10V14L19 12Z" fill="currentColor" />
+                    </svg>
+                );
+                }
+                if (type === 'Copas') {
+                return (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+                    <path d="M5 2H19V6C19 9.866 15.866 13 12 13C8.134 13 5 9.866 5 6V2Z" fillOpacity="0.4" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M12 13V22" stroke="currentColor" strokeWidth="3"/>
+                    <path d="M8 22H16" stroke="currentColor" strokeWidth="3"/>
+                    </svg>
+                );
+                }
+                if (type === 'Espadas') {
+                return (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+                    <path d="M11 2L13 2L14 16H10L11 2Z" stroke="currentColor" strokeWidth="2" fill="silver"/>
+                    <path d="M8 16C8 16 8 20 12 20C16 20 16 16 16 16" stroke="currentColor" strokeWidth="2" fill="none"/>
+                    <path d="M12 2L12 22" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M9 16H15" stroke="currentColor" strokeWidth="2"/>
+                    </svg>
+                );
+                }
+                // Bastos
+                return (
+                <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+                    <path d="M8 4C8 4 9 2 12 2C15 2 16 4 16 4V18H8V4Z" fill="forestgreen" fillOpacity="0.4" stroke="currentColor" strokeWidth="2"/>
+                    <path d="M12 3V18" stroke="currentColor" strokeWidth="1"/>
+                    <path d="M9 6L15 8" stroke="currentColor" strokeWidth="1"/>
+                    <path d="M9 10L15 12" stroke="currentColor" strokeWidth="1"/>
+                    <path d="M9 14L15 16" stroke="currentColor" strokeWidth="1"/>
+                </svg>
+                );
+            };
+
+            // Valores de las cartas
+            const cardValues = [
+                { face: 1, value: 1, label: '1' },
+                { face: 2, value: 2, label: '2' },
+                { face: 3, value: 3, label: '3' },
+                { face: 4, value: 4, label: '4' },
+                { face: 5, value: 5, label: '5' },
+                { face: 6, value: 6, label: '6' },
+                { face: 7, value: 7, label: '7' },
+                { face: 10, value: 8, label: 'Sota' },
+                { face: 11, value: 9, label: 'Caballo' },
+                { face: 12, value: 10, label: 'Rey' },
+            ];
+
+            const generateEscoba = () => {
+                setLoading(true);
+                
+                setTimeout(() => {
+                let found = false;
+                let result = [];
+                
+                while (!found) {
+                    let availableSuits = [...suits, ...suits, ...suits];
+                    
+                    const numCards = Math.random() < 0.6 ? 2 : (Math.random() < 0.8 ? 3 : 4);
+                    let tempHand = [];
+                    let validHand = true;
+
+                    if (numCards === 2) {
+                    const firstVal = Math.floor(Math.random() * 6) + 5; 
+                    if (firstVal > 10) { validHand = false; }
+                    else {
+                        const secondVal = 15 - firstVal;
+                        const c1 = cardValues.find(c => c.value === firstVal);
+                        const c2 = cardValues.find(c => c.value === secondVal);
+                        if (c1 && c2) tempHand = [c1, c2];
+                        else validHand = false;
+                    }
+                    } else {
+                    let remaining = 15;
+                    tempHand = [];
+                    
+                    for (let i = 0; i < numCards - 1; i++) {
+                        const maxVal = remaining - (numCards - 1 - i); 
+                        const possibleCards = cardValues.filter(c => c.value <= maxVal && c.value > 0);
+                        
+                        if (possibleCards.length === 0) { validHand = false; break; }
+                        
+                        const picked = possibleCards[Math.floor(Math.random() * possibleCards.length)];
+                        tempHand.push(picked);
+                        remaining -= picked.value;
+                    }
+                    
+                    const lastCard = cardValues.find(c => c.value === remaining);
+                    if (lastCard) {
+                        tempHand.push(lastCard);
+                    } else {
+                        validHand = false;
+                    }
+                    }
+
+                    if (validHand && tempHand.reduce((a, b) => a + b.value, 0) === 15) {
+                        const finalHand = tempHand.map(card => {
+                            const suitIndex = Math.floor(Math.random() * suits.length);
+                            const suit = suits[suitIndex];
+                            return { ...card, suit };
+                        });
+                        
+                        const uniqueCheck = new Set(finalHand.map(c => `${c.face}-${c.suit.name}`));
+                        if (uniqueCheck.size === finalHand.length) {
+                            result = finalHand;
+                            found = true;
+                        }
+                    }
+                }
+
+                setCombination(result);
+                const expText = result.map(c => `${c.label} (${c.value})`).join(' + ') + ' = 15';
+                setExplanation(expText);
+                setLoading(false);
+                }, 200);
+            };
+
+            return (
+                <div className="min-h-screen bg-green-800 flex flex-col items-center justify-center p-4 font-sans text-slate-100">
+                
+                <div className="max-w-2xl w-full bg-green-900/50 backdrop-blur-sm rounded-3xl p-6 shadow-2xl border border-green-700">
+                    
+                    {/* Header */}
+                    <div className="text-center mb-8">
+                    <h1 className="text-4xl font-bold text-yellow-400 drop-shadow-md mb-2">Escoba de 15</h1>
+                    <p className="text-green-200 opacity-80">Generador de combinaciones ganadoras</p>
+                    </div>
+
+                    {/* Card Display Area */}
+                    <div className="min-h-[280px] flex flex-col items-center justify-center mb-8 relative">
+                    
+                    {combination.length === 0 && !loading && (
+                        <div className="text-center text-green-300/50 flex flex-col items-center animate-pulse">
+                        <HelpCircle size={64} className="mb-4" />
+                        <p className="text-xl">Presiona el botón para repartir</p>
+                        </div>
+                    )}
+
+                    {loading && (
+                        <div className="absolute inset-0 flex items-center justify-center z-10">
+                            <div className="animate-spin text-yellow-400 w-16 h-16">
+                                <RefreshCw className="w-full h-full" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Las Cartas */}
+                    <div className={`flex flex-wrap justify-center gap-4 ${loading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}>
+                        {combination.map((card, idx) => (
+                        <div 
+                            key={idx} 
+                            className="relative w-32 h-48 bg-white rounded-xl shadow-xl border-2 border-gray-200 transform hover:-translate-y-2 transition-transform duration-200 select-none flex flex-col justify-between p-3"
+                        >
+                            {/* Top Left */}
+                            <div className={`text-xl font-bold ${card.suit.color} flex flex-col items-center leading-none`}>
+                            <span>{card.face}</span>
+                            </div>
+
+                            {/* Center Image */}
+                            <div className={`flex-grow flex items-center justify-center ${card.suit.color}`}>
+                            <SuitIcon type={card.suit.name} className="w-16 h-16" />
+                            </div>
+
+                            {/* Bottom Right (Rotated) */}
+                            <div className={`text-xl font-bold ${card.suit.color} flex flex-col items-center leading-none transform rotate-180`}>
+                            <span>{card.face}</span>
+                            </div>
+                        </div>
+                        ))}
+                    </div>
+                    </div>
+
+                    {/* Explanation & Controls */}
+                    <div className="text-center">
+                    {combination.length > 0 && !loading && (
+                        <div className="mb-8 bg-black/20 inline-block px-6 py-2 rounded-full border border-white/10">
+                        <span className="text-xl font-mono text-yellow-300">{explanation}</span>
+                        </div>
+                    )}
+
+                    <button
+                        onClick={generateEscoba}
+                        disabled={loading}
+                        className="group relative inline-flex items-center justify-center px-8 py-4 font-bold text-white transition-all duration-200 bg-yellow-600 font-lg rounded-full hover:bg-yellow-500 hover:scale-105 focus:outline-none ring-offset-2 focus:ring-2 ring-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_0_rgb(161,98,7)] active:shadow-none active:translate-y-[4px]"
+                    >
+                        {combination.length === 0 ? 'Repartir Cartas' : 'Nueva Combinación'}
+                        <RefreshCw className={`ml-2 w-5 h-5 ${loading ? 'hidden' : 'group-hover:rotate-180 transition-transform duration-500'}`} />
+                    </button>
+                    </div>
+                    
+                    {/* Info Footer */}
+                    <div className="mt-8 pt-6 border-t border-green-800 text-sm text-green-300/60 flex items-start justify-center gap-2">
+                        <Info size={16} className="mt-0.5 shrink-0" />
+                        <p>
+                            <strong>Valores:</strong> Sota (10) vale 8, Caballo (11) vale 9, Rey (12) vale 10. <br/>
+                            El resto de cartas valen su número impreso.
+                        </p>
+                    </div>
+
+                </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<EscobaGenerator />);
+    </script>
+</body>
+</html>
